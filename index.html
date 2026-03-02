@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIVE STUDIO — TikTok Ready</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #060608;
+  --surface: #0e0e14;
+  --card: #14141e;
+  --accent: #fe2c55;
+  --accent2: #25f4ee;
+  --gold: #ffcc00;
+  --text: #f5f5f5;
+  --muted: #666680;
+  --border: #1e1e2e;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  grid-template-rows: auto 1fr auto;
+  gap: 0;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  height: 52px;
+  gap: 20px;
+  position: relative;
+  z-index: 100;
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+.logo span { color: var(--accent); }
+.logo em { color: var(--accent2); font-style: normal; }
+
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  padding: 4px 10px;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.live-badge.on { opacity: 1; animation: blink-badge 2s ease-in-out infinite; }
+@keyframes blink-badge { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.clock {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+/* ─── MAIN STAGE ─── */
+.stage {
+  position: relative;
+  background: #000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: filter 0.4s ease, transform 0.3s ease;
+}
+
+/* Overlays on stage */
+.stage-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Scanline effect */
+.scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 11;
+  display: none;
+}
+.scanlines.on { display: block; }
+
+/* Corner decorations */
+.corner {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-color: var(--accent2);
+  border-style: solid;
+  opacity: 0.7;
+}
+.corner.tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; }
+.corner.tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
+.corner.bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; }
+.corner.br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+
+/* Username overlay */
+.username-overlay {
+  position: absolute;
+  bottom: 40px;
+  left: 20px;
+  right: 20px;
+  display: none;
+}
+.username-overlay.on { display: block; }
+
+.username-box {
+  display: inline-flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, rgba(254,44,85,0.9), rgba(0,0,0,0.85));
+  padding: 10px 18px;
+  border-left: 3px solid var(--accent2);
+  backdrop-filter: blur(8px);
+}
+
+.username-name {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff;
+  line-height: 1;
+}
+
+.username-tag {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--accent2);
+  letter-spacing: 0.15em;
+  margin-top: 2px;
+}
+
+/* Ticker overlay */
+.ticker-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(254,44,85,0.92);
+  height: 32px;
+  display: none;
+  align-items: center;
+  overflow: hidden;
+}
+.ticker-overlay.on { display: flex; }
+
+.ticker-label {
+  background: #000;
+  color: var(--accent);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  padding: 0 12px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ticker-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  animation: ticker 18s linear infinite;
+  padding-left: 20px;
+}
+@keyframes ticker {
+  0% { transform: translateX(100vw); }
+  100% { transform: translateX(-200%); }
+}
+
+/* Watermark */
+.watermark {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 0.15em;
+  display: none;
+}
+.watermark.on { display: block; }
+
+/* No-cam message */
+.no-cam {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #000;
+  z-index: 5;
+}
+
+.no-cam-icon {
+  width: 64px; height: 64px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted);
+}
+
+.no-cam p {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.no-cam .err { color: var(--accent); font-size: 0.65rem; max-width: 260px; text-align: center; line-height: 1.8; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.sidebar::-webkit-scrollbar { width: 3px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border); }
+
+.panel {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+}
+
+.panel-head {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-head::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Start/Stop */
+.btn-start {
+  width: 100%;
+  padding: 12px;
+  background: var(--accent);
+  border: none;
+  border-radius: 3px;
+  color: #fff;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.btn-start:hover { background: #ff1a3a; transform: translateY(-1px); }
+.btn-start.stop { background: var(--card); border: 1px solid var(--accent); color: var(--accent); }
+.btn-start.stop:hover { background: rgba(254,44,85,0.1); }
+
+/* Filter grid */
+.filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.f-btn {
+  padding: 7px 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+  text-transform: uppercase;
+}
+.f-btn:hover { border-color: var(--accent2); color: var(--text); }
+.f-btn.on { border-color: var(--accent2); color: var(--accent2); background: rgba(37,244,238,0.06); }
+
+/* Toggle row */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.toggle-row:last-child { border-bottom: none; }
+
+.toggle-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+
+.toggle-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.sw {
+  width: 36px; height: 20px;
+  background: var(--border);
+  border-radius: 10px;
+  position: relative;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.sw::after {
+  content: '';
+  position: absolute;
+  width: 14px; height: 14px;
+  background: var(--muted);
+  border-radius: 50%;
+  top: 3px; left: 3px;
+  transition: all 0.2s;
+}
+.toggle-row.on .sw { background: var(--accent); }
+.toggle-row.on .sw::after { left: 19px; background: #fff; }
+
+/* Input fields */
+.field {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.field:focus { border-color: var(--accent2); }
+.field::placeholder { color: var(--muted); }
+
+.field-label {
+  font-size: 0.65rem;
+  font-family: 'Share Tech Mono', monospace;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+  display: block;
+}
+
+.apply-btn {
+  width: 100%;
+  padding: 7px;
+  background: transparent;
+  border: 1px solid var(--accent2);
+  border-radius: 2px;
+  color: var(--accent2);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+.apply-btn:hover { background: rgba(37,244,238,0.1); }
+
+/* Slider */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.slider-row label {
+  font-size: 0.65rem;
+  font-family: 'Share Tech Mono', monospace;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  width: 80px;
+  flex-shrink: 0;
+}
+.slider-row input[type=range] {
+  flex: 1;
+  accent-color: var(--accent);
+  height: 3px;
+}
+.slider-val {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--accent2);
+  width: 30px;
+  text-align: right;
+}
+
+/* ─── BOTTOMBAR ─── */
+.bottombar {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  height: 36px;
+  gap: 20px;
+}
+
+.stat {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+.stat span { color: var(--accent2); }
+
+.obs-hint {
+  margin-left: auto;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+.obs-hint b { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">LIVE <span>STUDIO</span> <em>//</em> TikTok</div>
+  <div class="live-badge" id="live-badge">
+    <div class="live-dot"></div>
+    LIVE
+  </div>
+  <div class="topbar-right">
+    <div class="clock" id="clock">00:00:00</div>
+  </div>
+</div>
+
+<!-- STAGE -->
+<div class="stage" id="stage">
+  <video id="video" autoplay playsinline muted></video>
+  <div class="scanlines" id="scanlines"></div>
+
+  <!-- corners -->
+  <div class="stage-overlay">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <!-- username -->
+    <div class="username-overlay" id="username-overlay">
+      <div class="username-box">
+        <div class="username-name" id="disp-name">@username</div>
+        <div class="username-tag" id="disp-tag">▶ LIVE NOW · TIKTOK</div>
+      </div>
+    </div>
+
+    <!-- ticker -->
+    <div class="ticker-overlay" id="ticker-overlay">
+      <div class="ticker-label">LIVE</div>
+      <div class="ticker-text" id="ticker-text">Selamat datang di livestream! · Follow & like untuk support! · Ketik pertanyaan di kolom komentar ·</div>
+    </div>
+
+    <!-- watermark -->
+    <div class="watermark" id="watermark">@username</div>
+  </div>
+
+  <!-- No cam -->
+  <div class="no-cam" id="no-cam">
+    <div class="no-cam-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+      </svg>
+    </div>
+    <p>KAMERA BELUM AKTIF<br>Klik AKTIFKAN KAMERA di panel kanan</p>
+    <p class="err" id="cam-err"></p>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+
+  <!-- Camera -->
+  <div class="panel">
+    <div class="panel-head">Kamera</div>
+    <button class="btn-start" id="cam-btn" onclick="toggleCamera()">▶ AKTIFKAN KAMERA</button>
+  </div>
+
+  <!-- Mirror & Scanlines -->
+  <div class="panel">
+    <div class="panel-head">Tampilan</div>
+
+    <div class="toggle-row" id="tog-mirror" onclick="toggleOpt('mirror')">
+      <div>
+        <div class="toggle-label">Mirror / Flip</div>
+        <div class="toggle-sub">Balik horizontal</div>
+      </div>
+      <div class="sw"></div>
+    </div>
+
+    <div class="toggle-row" id="tog-scanlines" onclick="toggleOpt('scanlines')">
+      <div>
+        <div class="toggle-label">Scanlines</div>
+        <div class="toggle-sub">Efek layar CRT</div>
+      </div>
+      <div class="sw"></div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="panel">
+    <div class="panel-head">Filter</div>
+    <div class="filter-grid">
+      <button class="f-btn on" onclick="setFilter('none',this)">Normal</button>
+      <button class="f-btn" onclick="setFilter('grayscale(100%)',this)">B&W</button>
+      <button class="f-btn" onclick="setFilter('sepia(80%)',this)">Sepia</button>
+      <button class="f-btn" onclick="setFilter('saturate(220%) contrast(110%)',this)">Vivid</button>
+      <button class="f-btn" onclick="setFilter('hue-rotate(200deg) saturate(130%)',this)">Cool</button>
+      <button class="f-btn" onclick="setFilter('sepia(50%) saturate(160%)',this)">Warm</button>
+      <button class="f-btn" onclick="setFilter('grayscale(100%) contrast(160%) brightness(75%)',this)">Noir</button>
+      <button class="f-btn" onclick="setFilter('invert(100%)',this)">Invert</button>
+      <button class="f-btn" onclick="setFilter('saturate(300%) hue-rotate(100deg)',this)">Neon</button>
+      <button class="f-btn" onclick="setFilter('blur(1.5px) brightness(108%)',this)">Soft</button>
+    </div>
+  </div>
+
+  <!-- Adjustment -->
+  <div class="panel">
+    <div class="panel-head">Adjustment</div>
+    <div class="slider-row">
+      <label>BRIGHTNESS</label>
+      <input type="range" min="50" max="150" value="100" id="sl-bright" oninput="updateAdj()">
+      <span class="slider-val" id="v-bright">100</span>
+    </div>
+    <div class="slider-row">
+      <label>CONTRAST</label>
+      <input type="range" min="50" max="200" value="100" id="sl-contrast" oninput="updateAdj()">
+      <span class="slider-val" id="v-contrast">100</span>
+    </div>
+    <div class="slider-row">
+      <label>SATURATE</label>
+      <input type="range" min="0" max="300" value="100" id="sl-sat" oninput="updateAdj()">
+      <span class="slider-val" id="v-sat">100</span>
+    </div>
+  </div>
+
+  <!-- Overlay: Username -->
+  <div class="panel">
+    <div class="panel-head">Nama Overlay</div>
+
+    <div class="toggle-row" id="tog-username" onclick="toggleOpt('username')" style="margin-bottom:10px">
+      <div>
+        <div class="toggle-label">Tampilkan Nama</div>
+        <div class="toggle-sub">Username di pojok bawah</div>
+      </div>
+      <div class="sw"></div>
+    </div>
+
+    <label class="field-label">NAMA / USERNAME</label>
+    <input class="field" id="inp-name" placeholder="@namatiktok" value="@username">
+    <label class="field-label">SUBTITLE</label>
+    <input class="field" id="inp-tag" placeholder="LIVE NOW · TIKTOK" value="▶ LIVE NOW · TIKTOK">
+    <button class="apply-btn" onclick="applyUsername()">APPLY</button>
+  </div>
+
+  <!-- Overlay: Ticker -->
+  <div class="panel">
+    <div class="panel-head">Ticker / Running Text</div>
+
+    <div class="toggle-row" id="tog-ticker" onclick="toggleOpt('ticker')" style="margin-bottom:10px">
+      <div>
+        <div class="toggle-label">Tampilkan Ticker</div>
+        <div class="toggle-sub">Running text di bawah</div>
+      </div>
+      <div class="sw"></div>
+    </div>
+
+    <label class="field-label">TEKS TICKER</label>
+    <input class="field" id="inp-ticker" placeholder="Tulis pesan di sini..." value="Selamat datang di livestream! · Follow & like untuk support! · Ketik pertanyaan di kolom komentar ·">
+    <button class="apply-btn" onclick="applyTicker()">APPLY</button>
+  </div>
+
+  <!-- Overlay: Watermark -->
+  <div class="panel">
+    <div class="panel-head">Watermark</div>
+
+    <div class="toggle-row" id="tog-watermark" onclick="toggleOpt('watermark')" style="margin-bottom:10px">
+      <div>
+        <div class="toggle-label">Tampilkan Watermark</div>
+        <div class="toggle-sub">Pojok kanan atas</div>
+      </div>
+      <div class="sw"></div>
+    </div>
+
+    <label class="field-label">TEKS WATERMARK</label>
+    <input class="field" id="inp-watermark" placeholder="@username" value="@username">
+    <button class="apply-btn" onclick="applyWatermark()">APPLY</button>
+  </div>
+
+</div>
+
+<!-- BOTTOMBAR -->
+<div class="bottombar">
+  <div class="stat">STATUS: <span id="stat-cam">OFFLINE</span></div>
+  <div class="stat">FILTER: <span id="stat-filter">NORMAL</span></div>
+  <div class="stat">MIRROR: <span id="stat-mirror">OFF</span></div>
+  <div class="obs-hint">OBS → <b>Browser Source</b> → masukkan URL halaman ini</div>
+</div>
+
+<script>
+let stream = null;
+let isMirror = false;
+let activeFilter = 'none';
+let adjFilter = '';
+
+const video = document.getElementById('video');
+
+// ── Clock ──
+function tick() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    [n.getHours(), n.getMinutes(), n.getSeconds()]
+      .map(v => String(v).padStart(2,'0')).join(':');
+}
+setInterval(tick, 1000); tick();
+
+// ── Camera ──
+async function toggleCamera() {
+  if (stream) { stopCamera(); return; }
+  await startCamera();
+}
+
+async function startCamera() {
+  document.getElementById('cam-err').textContent = '';
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    showErr('Browser tidak mendukung kamera. Buka via https:// atau localhost.');
+    return;
+  }
+
+  const tries = [
+    { video: { facingMode: 'user', width:{ideal:1920}, height:{ideal:1080} } },
+    { video: { facingMode: 'user' } },
+    { video: true }
+  ];
+
+  let got = null;
+  for (const c of tries) {
+    try { got = await navigator.mediaDevices.getUserMedia(c); break; } catch(e) {}
+  }
+
+  if (!got) {
+    let msg = 'Gagal akses kamera.';
+    if (location.protocol === 'file:') msg = 'File dibuka dari file:// — tidak diizinkan browser. Upload ke GitHub Pages / localhost.';
+    showErr(msg);
+    return;
+  }
+
+  stream = got;
+  video.srcObject = stream;
+  await new Promise(r => { video.onloadedmetadata = () => { video.play().then(r); }; });
+
+  document.getElementById('no-cam').style.display = 'none';
+  document.getElementById('cam-btn').textContent = '■ MATIKAN KAMERA';
+  document.getElementById('cam-btn').classList.add('stop');
+  document.getElementById('live-badge').classList.add('on');
+  document.getElementById('stat-cam').textContent = 'LIVE';
+  applyAll();
+}
+
+function stopCamera() {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = null;
+  video.srcObject = null;
+  document.getElementById('no-cam').style.display = 'flex';
+  document.getElementById('cam-btn').textContent = '▶ AKTIFKAN KAMERA';
+  document.getElementById('cam-btn').classList.remove('stop');
+  document.getElementById('live-badge').classList.remove('on');
+  document.getElementById('stat-cam').textContent = 'OFFLINE';
+}
+
+function showErr(msg) {
+  document.getElementById('cam-err').textContent = msg;
+  document.getElementById('no-cam').style.display = 'flex';
+}
+
+// ── Filters ──
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.f-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('stat-filter').textContent = btn.textContent.toUpperCase();
+  applyAll();
+}
+
+function updateAdj() {
+  const b = document.getElementById('sl-bright').value;
+  const c = document.getElementById('sl-contrast').value;
+  const s = document.getElementById('sl-sat').value;
+  document.getElementById('v-bright').textContent = b;
+  document.getElementById('v-contrast').textContent = c;
+  document.getElementById('v-sat').textContent = s;
+  adjFilter = `brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+  applyAll();
+}
+
+function applyAll() {
+  const base = activeFilter === 'none' ? '' : activeFilter;
+  const adj = adjFilter || 'brightness(100%) contrast(100%) saturate(100%)';
+  video.style.filter = [base, adj].filter(Boolean).join(' ');
+  video.style.transform = isMirror ? 'scaleX(-1)' : 'scaleX(1)';
+}
+
+// ── Toggles ──
+const opts = {
+  mirror: false,
+  scanlines: false,
+  username: false,
+  ticker: false,
+  watermark: false,
+};
+
+function toggleOpt(key) {
+  opts[key] = !opts[key];
+  const row = document.getElementById('tog-' + key);
+  row.classList.toggle('on', opts[key]);
+
+  if (key === 'mirror') {
+    isMirror = opts[key];
+    document.getElementById('stat-mirror').textContent = isMirror ? 'ON' : 'OFF';
+    applyAll();
+  }
+  if (key === 'scanlines') document.getElementById('scanlines').classList.toggle('on', opts[key]);
+  if (key === 'username') document.getElementById('username-overlay').classList.toggle('on', opts[key]);
+  if (key === 'ticker') document.getElementById('ticker-overlay').classList.toggle('on', opts[key]);
+  if (key === 'watermark') document.getElementById('watermark').classList.toggle('on', opts[key]);
+}
+
+// ── Apply text overlays ──
+function applyUsername() {
+  document.getElementById('disp-name').textContent = document.getElementById('inp-name').value || '@username';
+  document.getElementById('disp-tag').textContent = document.getElementById('inp-tag').value || '▶ LIVE NOW · TIKTOK';
+  document.getElementById('watermark').textContent = document.getElementById('inp-name').value || '@username';
+}
+
+function applyTicker() {
+  document.getElementById('ticker-text').textContent = document.getElementById('inp-ticker').value;
+}
+
+function applyWatermark() {
+  document.getElementById('watermark').textContent = document.getElementById('inp-watermark').value || '@username';
+}
+</script>
+</body>
+</html>

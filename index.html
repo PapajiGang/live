@@ -298,6 +298,42 @@ body {
 }
 .panel-head::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
+/* Source tab */
+.src-tab {
+  padding: 8px 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.src-tab.on { border-color: var(--accent2); color: var(--accent2); background: rgba(37,244,238,0.08); }
+.src-tab:hover:not(.on) { border-color: var(--border); color: var(--text); }
+
+/* Screen share indicator */
+.screen-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(37,244,238,0.15);
+  border: 1px solid var(--accent2);
+  color: var(--accent2);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  padding: 3px 8px;
+  border-radius: 2px;
+  display: none;
+  z-index: 15;
+}
+.screen-badge.on { display: block; animation: blink-badge 2s ease-in-out infinite; }
+
 /* Start/Stop */
 .btn-start {
   width: 100%;
@@ -517,6 +553,7 @@ body {
     <div class="corner bl"></div>
     <div class="corner br"></div>
 
+    <div class="screen-badge" id="screen-badge">🖥 SCREEN SHARE</div>
     <!-- username -->
     <div class="username-overlay" id="username-overlay">
       <div class="username-box">
@@ -550,10 +587,15 @@ body {
 <!-- SIDEBAR -->
 <div class="sidebar">
 
-  <!-- Camera -->
+  <!-- Source -->
   <div class="panel">
-    <div class="panel-head">Kamera</div>
+    <div class="panel-head">Sumber Video</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+      <button class="src-tab on" id="tab-cam" onclick="switchTab('camera')">📷 KAMERA</button>
+      <button class="src-tab" id="tab-screen" onclick="switchTab('screen')">🖥 SCREEN</button>
+    </div>
     <button class="btn-start" id="cam-btn" onclick="toggleCamera()">▶ AKTIFKAN KAMERA</button>
+    <button class="btn-start" id="screen-btn" onclick="toggleScreen()" style="display:none;margin-top:6px;background:#0e0e14;border:1px solid #25f4ee;color:#25f4ee">🖥 SHARE SCREEN</button>
   </div>
 
   <!-- Mirror & Scanlines -->
@@ -671,17 +713,19 @@ body {
 
 <!-- BOTTOMBAR -->
 <div class="bottombar">
-  <div class="stat">STATUS: <span id="stat-cam">OFFLINE</span></div>
+  <div class="stat">SUMBER: <span id="stat-cam">OFFLINE</span></div>
   <div class="stat">FILTER: <span id="stat-filter">NORMAL</span></div>
   <div class="stat">MIRROR: <span id="stat-mirror">OFF</span></div>
-  <div class="obs-hint">OBS → <b>Browser Source</b> → masukkan URL halaman ini</div>
+  <div class="obs-hint">OBS → <b>Browser Source</b> · atau Share Screen langsung dari browser</div>
 </div>
 
 <script>
 let stream = null;
+let screenStream = null;
 let isMirror = false;
 let activeFilter = 'none';
 let adjFilter = '';
+let sourceMode = 'camera';
 
 const video = document.getElementById('video');
 
@@ -746,6 +790,74 @@ function stopCamera() {
   document.getElementById('cam-btn').textContent = '▶ AKTIFKAN KAMERA';
   document.getElementById('cam-btn').classList.remove('stop');
   document.getElementById('live-badge').classList.remove('on');
+  document.getElementById('stat-cam').textContent = 'OFFLINE';
+}
+
+
+// ── Source Tab ──
+function switchTab(mode) {
+  sourceMode = mode;
+  document.getElementById('tab-cam').classList.toggle('on', mode === 'camera');
+  document.getElementById('tab-screen').classList.toggle('on', mode === 'screen');
+  document.getElementById('cam-btn').style.display = mode === 'camera' ? 'block' : 'none';
+  document.getElementById('screen-btn').style.display = mode === 'screen' ? 'block' : 'none';
+  // Stop whichever is running when switching tab
+  if (mode === 'camera' && screenStream) stopScreen();
+  if (mode === 'screen' && stream) stopCamera();
+}
+
+// ── Screen Share ──
+async function toggleScreen() {
+  if (screenStream) { stopScreen(); return; }
+  await startScreen();
+}
+
+async function startScreen() {
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    showErr('Browser tidak mendukung screen share.');
+    return;
+  }
+  try {
+    screenStream = await navigator.mediaDevices.getDisplayMedia({
+      video: { cursor: 'always', displaySurface: 'monitor' },
+      audio: false
+    });
+
+    // Stop camera if running
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+
+    video.srcObject = screenStream;
+    await new Promise(r => { video.onloadedmetadata = () => { video.play().then(r); }; });
+
+    document.getElementById('no-cam').style.display = 'none';
+    document.getElementById('screen-btn').textContent = '■ STOP SCREEN';
+    document.getElementById('screen-btn').style.background = 'rgba(254,44,85,0.15)';
+    document.getElementById('screen-btn').style.borderColor = 'var(--accent)';
+    document.getElementById('screen-btn').style.color = 'var(--accent)';
+    document.getElementById('live-badge').classList.add('on');
+    document.getElementById('screen-badge').classList.add('on');
+    document.getElementById('stat-cam').textContent = 'SCREEN';
+    applyAll();
+
+    // Auto stop when user ends share from browser UI
+    screenStream.getVideoTracks()[0].onended = () => stopScreen();
+
+  } catch(e) {
+    if (e.name !== 'NotAllowedError') showErr('Gagal share screen: ' + e.message);
+  }
+}
+
+function stopScreen() {
+  screenStream?.getTracks().forEach(t => t.stop());
+  screenStream = null;
+  video.srcObject = null;
+  document.getElementById('no-cam').style.display = 'flex';
+  document.getElementById('screen-btn').textContent = '🖥 SHARE SCREEN';
+  document.getElementById('screen-btn').style.background = '#0e0e14';
+  document.getElementById('screen-btn').style.borderColor = '#25f4ee';
+  document.getElementById('screen-btn').style.color = '#25f4ee';
+  document.getElementById('live-badge').classList.remove('on');
+  document.getElementById('screen-badge').classList.remove('on');
   document.getElementById('stat-cam').textContent = 'OFFLINE';
 }
 
